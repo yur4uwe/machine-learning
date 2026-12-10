@@ -18,7 +18,7 @@ relu :: proc "contextless" (m: Matrix) {
 	n := len(m.data)
 	i := 0
 	for ; i + 8 <= n; i += 8 {
-		read_lane(m.data, i, simd.max(load_intoload_lanei), zero))
+		read_lane(m.data, i, simd.max(load_lane(m.data, i), zero))
 	}
 	for ; i < n; i += 1 {
 		m.data[i] = max(0.0, m.data[i])

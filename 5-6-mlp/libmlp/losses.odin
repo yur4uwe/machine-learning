@@ -123,7 +123,7 @@ compute_initial_error :: proc "contextless" (
 		n := len(errors.data)
 		i := 0
 		for ; i + 8 <= n; i += 8 {
-			read_lane(errors.data, i, load_intoload_laneta, i) - load_intoload_lanedata, i))
+			read_lane(errors.data, i, load_lane(preds.data, i) - load_lane(targets.data, i))
 		}
 		for ; i < n; i += 1 {
 			errors.data[i] = preds.data[i] - targets.data[i]

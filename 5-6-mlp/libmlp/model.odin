@@ -1,7 +1,7 @@
 package mlp
 
-import "core:mem"
 import "core:math"
+
 Model :: struct {
 	layers: [dynamic]Layer,
 	loss:   Loss,
@@ -115,7 +115,7 @@ model_backward :: proc(model: ^Model, input, probs: Matrix, targets: Matrix) {
 			err_row := errors.data[sample * out_feat_cnt : sample * out_feat_cnt + out_feat_cnt]
 			class := 0
 			for ; class + 8 <= out_feat_cnt; class += 8 {
-				read_lane(grad_b, class, load_intoload_laneclass) + load_intoload_lane class))
+				read_lane(grad_b, class, load_lane(grad_b, class) + load_lane(err_row, class))
 			}
 			for ; class < out_feat_cnt; class += 1 {
 				grad_b[class] += err_row[class]
@@ -125,7 +125,7 @@ model_backward :: proc(model: ^Model, input, probs: Matrix, targets: Matrix) {
 		inv_vec := simd_lane(inv_samples)
 		c := 0
 		for ; c + 8 <= out_feat_cnt; c += 8 {
-			read_lane(grad_b, c, load_intoload_lanec) * inv_vec)
+			read_lane(grad_b, c, load_lane(grad_b, c) * inv_vec)
 		}
 		for ; c < out_feat_cnt; c += 1 {
 			grad_b[c] *= inv_samples
