@@ -115,7 +115,7 @@ model_backward :: proc(model: ^Model, input, probs: Matrix, targets: Matrix) {
 			err_row := errors.data[sample * out_feat_cnt : sample * out_feat_cnt + out_feat_cnt]
 			class := 0
 			for ; class + 8 <= out_feat_cnt; class += 8 {
-				load_from_simd_reg(grad_b, class, load_into_simd_reg(grad_b, class) + load_into_simd_reg(err_row, class))
+				read_lane(grad_b, class, load_intoload_laneclass) + load_intoload_lane class))
 			}
 			for ; class < out_feat_cnt; class += 1 {
 				grad_b[class] += err_row[class]
@@ -125,7 +125,7 @@ model_backward :: proc(model: ^Model, input, probs: Matrix, targets: Matrix) {
 		inv_vec := simd_lane(inv_samples)
 		c := 0
 		for ; c + 8 <= out_feat_cnt; c += 8 {
-			load_from_simd_reg(grad_b, c, load_into_simd_reg(grad_b, c) * inv_vec)
+			read_lane(grad_b, c, load_intoload_lanec) * inv_vec)
 		}
 		for ; c < out_feat_cnt; c += 1 {
 			grad_b[c] *= inv_samples
@@ -219,9 +219,9 @@ model_optimizer :: proc(m: Model, learning_rate: f32) {
             n_w := len(l.weights.data)
             i := 0
             for ; i + 8 <= n_w; i += 8 {
-                w_v := load_into_simd_reg(l.weights.data, i)
-                g_v := load_into_simd_reg(l.weight_grad.data, i)
-                load_from_simd_reg(l.weights.data, i, w_v - lr_vec * g_v)
+                w_v := load_lane(l.weights.data, i)
+                g_v := load_lane(l.weight_grad.data, i)
+                read_lane(l.weights.data, i, w_v - lr_vec * g_v)
             }
             for ; i < n_w; i += 1 {
                 l.weights.data[i] -= eff_lr * l.weight_grad.data[i]

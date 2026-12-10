@@ -123,7 +123,7 @@ compute_initial_error :: proc "contextless" (
 		n := len(errors.data)
 		i := 0
 		for ; i + 8 <= n; i += 8 {
-			load_from_simd_reg(errors.data, i, load_into_simd_reg(preds.data, i) - load_into_simd_reg(targets.data, i))
+			read_lane(errors.data, i, load_intoload_laneta, i) - load_intoload_lanedata, i))
 		}
 		for ; i < n; i += 1 {
 			errors.data[i] = preds.data[i] - targets.data[i]

@@ -6,11 +6,11 @@ import "core:simd"
 
 simd_lane :: #simd[8]f32
 
-load_into_simd_reg :: #force_inline proc "contextless" (s: []f32, idx: int) -> simd_lane {
+load_lane :: #force_inline proc "contextless" (s: []f32, idx: int) -> simd_lane {
 	return intrinsics.unaligned_load((^simd_lane)(&s[idx]))
 }
 
-load_from_simd_reg :: #force_inline proc "contextless" (s: []f32, idx: int, v: simd_lane) {
+read_lane :: #force_inline proc "contextless" (s: []f32, idx: int, v: simd_lane) {
 	intrinsics.unaligned_store((^simd_lane)(&s[idx]), v)
 }
 
@@ -82,9 +82,9 @@ matmul_nn :: proc(
 			rhs_row := rhs.data[k * N : k * N + N]
 			j := 0
 			for ; j + 8 <= N; j += 8 {
-				d := load_into_simd_reg(dst_row, j)
-				r := load_into_simd_reg(rhs_row, j)
-				load_from_simd_reg(dst_row, j, simd.fused_mul_add(a_vec, r, d))
+				d := load_lane(dst_row, j)
+				r := load_lane(rhs_row, j)
+				read_lane(dst_row, j, simd.fused_mul_add(a_vec, r, d))
 			}
 			for ; j < N; j += 1 {
 				dst_row[j] += a * rhs_row[j]
@@ -95,7 +95,7 @@ matmul_nn :: proc(
 			s_vec := simd_lane(scale)
 			j := 0
 			for ; j + 8 <= N; j += 8 {
-				load_from_simd_reg(dst_row, j, load_into_simd_reg(dst_row, j) * s_vec)
+				read_lane(dst_row, j, load_lane(dst_row, j) * s_vec)
 			}
 			for ; j < N; j += 1 {
 				dst_row[j] *= scale
@@ -145,9 +145,9 @@ matmul_tn :: proc(
 			dst_row := dst.data[i * N : i * N + N]
 			j := 0
 			for ; j + 8 <= N; j += 8 {
-				d := load_into_simd_reg(dst_row, j)
-				r := load_into_simd_reg(rhs_row, j)
-				load_from_simd_reg(dst_row, j, simd.fused_mul_add(a_vec, r, d))
+				d := load_lane(dst_row, j)
+				r := load_lane(rhs_row, j)
+				read_lane(dst_row, j, simd.fused_mul_add(a_vec, r, d))
 			}
 			for ; j < N; j += 1 {
 				dst_row[j] += a * rhs_row[j]
@@ -160,7 +160,7 @@ matmul_tn :: proc(
 		n_total := len(dst.data)
 		idx := 0
 		for ; idx + 8 <= n_total; idx += 8 {
-			load_from_simd_reg(dst.data, idx, load_into_simd_reg(dst.data, idx) * s_vec)
+			read_lane(dst.data, idx, load_lane(dst.data, idx) * s_vec)
 		}
 		for ; idx < n_total; idx += 1 {
 			dst.data[idx] *= scale
@@ -199,8 +199,8 @@ matmul_nt :: proc(
 			acc := simd_lane(0.0)
 			k := 0
 			for ; k + 8 <= K; k += 8 {
-				l := load_into_simd_reg(lhs_row, k)
-				r := load_into_simd_reg(rhs_row, k)
+				l := load_lane(lhs_row, k)
+				r := load_lane(rhs_row, k)
 				acc = simd.fused_mul_add(l, r, acc)
 			}
 			agg := (has_bias ? bias[j] : 0.0) + simd.reduce_add_ordered(acc)

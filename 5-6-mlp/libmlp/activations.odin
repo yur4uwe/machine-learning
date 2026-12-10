@@ -18,7 +18,7 @@ relu :: proc "contextless" (m: Matrix) {
 	n := len(m.data)
 	i := 0
 	for ; i + 8 <= n; i += 8 {
-		load_from_simd_reg(m.data, i, simd.max(load_into_simd_reg(m.data, i), zero))
+		read_lane(m.data, i, simd.max(load_intoload_lanei), zero))
 	}
 	for ; i < n; i += 1 {
 		m.data[i] = max(0.0, m.data[i])
@@ -45,9 +45,9 @@ dsigmoid :: proc "contextless" (a: Matrix, grad: Matrix, act_scale: f32 = 1.0) {
 	n := len(grad.data)
 	i := 0
 	for ; i + 8 <= n; i += 8 {
-		s := load_into_simd_reg(a.data, i) * sv
-		g := load_into_simd_reg(grad.data, i)
-		load_from_simd_reg(grad.data, i, g * s * (one - s))
+		s := load_lane(a.data, i) * sv
+		g := load_lane(grad.data, i)
+		read_lane(grad.data, i, g * s * (one - s))
 	}
 
 	for ; i < n; i += 1 {
@@ -68,9 +68,9 @@ dtanh :: proc "contextless" (a: Matrix, grad: Matrix, act_scale: f32 = 1.0) {
 	n := len(grad.data)
 	i := 0
 	for ; i + 8 <= n; i += 8 {
-		t := load_into_simd_reg(a.data, i) * sv
-		g := load_into_simd_reg(grad.data, i)
-		load_from_simd_reg(grad.data, i, g * (one - t * t))
+		t := load_lane(a.data, i) * sv
+		g := load_lane(grad.data, i)
+		read_lane(grad.data, i, g * (one - t * t))
 	}
 	for ; i < n; i += 1 {
 		t := a.data[i] * act_scale
