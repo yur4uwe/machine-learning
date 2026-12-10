@@ -67,13 +67,21 @@ matmul_nn :: proc(
 	has_bias := len(bias) > 0
 	for i in 0 ..< M {
 		dst_row := dst.data[i * N : i * N + N]
-		lhs_row := lhs.data[i * K : i * K + K]
-		for j in 0 ..< N {
-			sum := has_bias ? bias[j] : 0.0
-			for k in 0 ..< K {
-				sum += lhs_row[k] * rhs.data[k * N + j]
+		if has_bias {
+			copy(dst_row, bias)
+		} else {
+			for &v in dst_row {
+				v = 0.0
 			}
-			dst_row[j] = sum
+		}
+
+		lhs_row := lhs.data[i * K : i * K + K]
+		for k in 0 ..< K {
+			a := lhs_row[k]
+			rhs_row := rhs.data[k * N : k * N + N]
+			for j in 0 ..< N {
+				dst_row[j] += a * rhs_row[j]
+			}
 		}
 
 		if scale != 1.0 {
