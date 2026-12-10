@@ -78,14 +78,26 @@ matmul_nn :: proc(
 		lhs_row := lhs.data[i * K : i * K + K]
 		for k in 0 ..< K {
 			a := lhs_row[k]
+			a_vec := V8(a)
 			rhs_row := rhs.data[k * N : k * N + N]
-			for j in 0 ..< N {
+			j := 0
+			for ; j + 8 <= N; j += 8 {
+				d := load_v8(dst_row, j)
+				r := load_v8(rhs_row, j)
+				store_v8(dst_row, j, simd.fused_mul_add(a_vec, r, d))
+			}
+			for ; j < N; j += 1 {
 				dst_row[j] += a * rhs_row[j]
 			}
 		}
 
 		if scale != 1.0 {
-			for j in 0 ..< N {
+			s_vec := V8(scale)
+			j := 0
+			for ; j + 8 <= N; j += 8 {
+				store_v8(dst_row, j, load_v8(dst_row, j) * s_vec)
+			}
+			for ; j < N; j += 1 {
 				dst_row[j] *= scale
 			}
 		}
